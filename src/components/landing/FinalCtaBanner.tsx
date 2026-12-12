@@ -1,56 +1,67 @@
 'use client';
 
 import React from 'react';
-import { MapPin, PenLine, Megaphone } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
+import { MagneticButton, SpotlightCard } from './MotionPrimitives';
 
 interface FinalCtaBannerProps {
   onFocusCep: () => void;
   onOpenPetition: () => void;
 }
 
-export const FinalCtaBanner: React.FC<FinalCtaBannerProps> = ({ onFocusCep, onOpenPetition }) => {
+export const FinalCtaBanner: React.FC<FinalCtaBannerProps> = ({
+  onFocusCep,
+  onOpenPetition,
+}) => {
   return (
-    <section className="bg-white py-16 sm:py-20 border-b border-zinc-200">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-4xl bg-gradient-to-br from-crimson-600 via-crimson-700 to-zinc-950 px-6 py-12 text-center text-white shadow-xl sm:px-14 sm:py-16">
-          {/* Luzes orgânicas de fundo */}
-          <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-crimson-400/20 blur-2xl" />
-
-          <div className="relative z-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-rose-100 backdrop-blur-xs">
-              <Megaphone className="h-3.5 w-3.5 text-rose-200" />
-              Manifesto por Democracia Direta
-            </span>
-
-            <h2 className="mx-auto mt-4 max-w-3xl font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-              A política muda de verdade quando a gente ocupa a nossa rua.
-            </h2>
-
-            <p className="mx-auto mt-4 max-w-2xl text-base text-rose-100/90 sm:text-lg">
-              Conecte-se com vizinhos reais, fiscalize as decisões do município e crie causas que transformam o seu bairro hoje mesmo.
+    <section className="bg-[#FAFAFA] py-20 lg:py-24">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <SpotlightCard
+          spotlightColor="rgba(225, 29, 72, 0.18)"
+          className="rounded-[2rem] border border-zinc-800 bg-[#09090B] px-6 py-16 text-center text-white sm:px-12 lg:py-20"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-3xl"
+          >
+            <p className="font-mono text-[11px] uppercase tracking-widest text-crimson-400">
+              Independência editorial · Dados abertos
             </p>
 
-            <div className="mt-8 flex flex-col justify-center gap-3.5 sm:flex-row">
-              <button
+            <h2 className="mt-4 text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl">
+              Democracia local não deveria exigir advogado para{' '}
+              <span className="font-serif font-normal italic text-crimson-500">entender</span>{' '}
+              ou{' '}
+              <span className="font-serif font-normal italic text-crimson-500">participar</span>.
+            </h2>
+
+            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-zinc-400">
+              Sem vínculo partidário, sem anúncios políticos e com acesso gratuito ao histórico de pautas da sua região.
+            </p>
+
+            <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <MagneticButton
                 type="button"
                 onClick={onFocusCep}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-4 text-base font-bold text-crimson-700 shadow-lg transition-all hover:bg-zinc-100 active:scale-[0.98] cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-crimson-600 px-6 py-3.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-crimson-500 sm:w-auto"
               >
-                <MapPin className="h-5 w-5 text-crimson-600" />
-                Verificar meu CEP
-              </button>
+                Consultar meu CEP
+                <ArrowRight className="h-4 w-4" />
+              </MagneticButton>
               <button
                 type="button"
                 onClick={onOpenPetition}
-                className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/40 bg-white/10 px-7 py-4 text-base font-bold text-white backdrop-blur-xs transition-all hover:bg-white/20 active:scale-[0.98] cursor-pointer"
+                className="inline-flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-medium text-white transition-colors duration-200 hover:border-white/30 hover:bg-white/10 sm:w-auto"
               >
-                <PenLine className="h-5 w-5" />
-                Criar Abaixo-Assinado Gratuito
+                Criar abaixo-assinado
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </SpotlightCard>
       </div>
     </section>
   );

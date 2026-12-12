@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, MessageCircle, PenLine, X, ArrowRight, Sparkles, Megaphone } from 'lucide-react';
+import { ArrowRight, Check, Share2, X } from 'lucide-react';
 import { ProcessItem, buildWhatsAppUrl } from './shared';
 
 interface PetitionModalProps {
@@ -20,7 +20,11 @@ const TARGETS = [
 
 const GOALS = [100, 300, 500, 1000];
 
-export const PetitionModal: React.FC<PetitionModalProps> = ({ onClose, onCreate, onViewList }) => {
+export const PetitionModal: React.FC<PetitionModalProps> = ({
+  onClose,
+  onCreate,
+  onViewList,
+}) => {
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [target, setTarget] = useState(TARGETS[0]);
@@ -48,9 +52,15 @@ export const PetitionModal: React.FC<PetitionModalProps> = ({ onClose, onCreate,
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const next: Record<string, string> = {};
-    if (title.trim().length < 10) next.title = 'Escreva um título com pelo menos 10 caracteres.';
-    if (location.trim().length < 3) next.location = 'Informe o bairro e a cidade.';
-    if (description.trim().length < 30) next.description = 'Conte o problema em pelo menos 30 caracteres.';
+    if (title.trim().length < 10) {
+      next.title = 'Escreva um título com pelo menos 10 caracteres.';
+    }
+    if (location.trim().length < 3) {
+      next.location = 'Informe o bairro e a cidade.';
+    }
+    if (description.trim().length < 30) {
+      next.description = 'Descreva a demanda com pelo menos 30 caracteres.';
+    }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -69,15 +79,15 @@ export const PetitionModal: React.FC<PetitionModalProps> = ({ onClose, onCreate,
   };
 
   const fieldClass = (hasError: boolean) =>
-    `mt-1.5 w-full rounded-2xl border-2 bg-zinc-50/70 px-4 py-3 text-[15px] text-zinc-950 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-4 transition-all ${
+    `mt-1.5 w-full rounded-lg border bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:bg-white focus:outline-none transition-colors duration-200 ease-editorial ${
       hasError
-        ? 'border-red-400 focus:ring-red-400/15'
-        : 'border-zinc-200 focus:border-crimson-600 focus:ring-crimson-600/15'
+        ? 'border-crimson-700'
+        : 'border-paper-border focus:border-ink'
     }`;
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-zinc-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-ink-dark/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -86,162 +96,180 @@ export const PetitionModal: React.FC<PetitionModalProps> = ({ onClose, onCreate,
         role="dialog"
         aria-modal="true"
         aria-labelledby="petition-modal-title"
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-xl sm:rounded-3xl border border-zinc-200"
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-paper-border bg-paper-elevated sm:max-w-xl sm:rounded-2xl"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-4.5">
-          <h2 id="petition-modal-title" className="flex items-center gap-2 font-display text-lg font-extrabold text-zinc-950">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-crimson-50 text-crimson-600">
-              <Megaphone className="h-4 w-4" />
-            </span>
-            {created ? 'Abaixo-assinado no ar!' : 'Novo Abaixo-Assinado do Bairro'}
-          </h2>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-paper-border bg-paper-elevated px-6 py-4">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-crimson-700">
+              {created ? 'Rascunho publicado' : 'Nova iniciativa comunitária'}
+            </p>
+            <h2
+              id="petition-modal-title"
+              className="mt-0.5 font-serif text-2xl font-normal text-ink"
+            >
+              {created ? 'Abaixo-assinado criado' : 'Propor abaixo-assinado do bairro'}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer"
-            aria-label="Fechar"
+            aria-label="Fechar janela"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-paper-border text-ink-muted transition-colors duration-200 ease-editorial hover:border-ink/30 hover:text-ink"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {created ? (
-          <div className="p-6 sm:p-7">
-            <div className="rounded-2xl border-2 border-crimson-200 bg-crimson-50/70 p-5">
-              <p className="flex items-center gap-2 font-display text-base font-extrabold text-crimson-900">
-                <CheckCircle2 className="h-5 w-5 text-crimson-600" />
-                Sua petição já está no ar e você é o apoiador nº 1!
-              </p>
-              <p className="mt-2.5 font-display text-lg font-bold text-zinc-950">{created.title}</p>
-              <p className="mt-1 text-sm text-zinc-600">
-                {created.location} • Meta inicial: {created.goal} assinaturas
-              </p>
-            </div>
-            <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-              Causas compartilhadas no grupo da rua e condomínio nas primeiras 24 horas batem a meta até 4x mais rápido. Comece agora:
-            </p>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-              <a
-                href={buildWhatsAppUrl(
-                  `Criei um abaixo-assinado: "${created.title}" (${created.location}). Precisamos de ${created.goal} vizinhos para protocolar na gestão pública. Assine e apoie com 1 clique:`,
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-crimson-600 px-5 py-3.5 text-sm font-bold text-white shadow-crimson-btn transition-all hover:bg-crimson-700"
-              >
-                <MessageCircle className="h-4 w-4" />
-                Compartilhar no WhatsApp
-              </a>
-              <button
-                type="button"
-                onClick={onViewList}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-300 px-5 py-3.5 text-sm font-bold text-zinc-900 hover:bg-zinc-100 cursor-pointer"
-              >
-                Ver na lista
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-4.5 p-6 sm:p-7">
-            <div>
-              <label htmlFor="pet-title" className="text-sm font-bold text-zinc-800">
-                O que você quer mudar no seu bairro?
-              </label>
-              <input
-                id="pet-title"
-                ref={firstFieldRef}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ex: Instalação de semáforo na Av. Andrômeda"
-                maxLength={120}
-                className={fieldClass(!!errors.title)}
-              />
-              {errors.title && <p className="mt-1 text-xs font-semibold text-red-600">{errors.title}</p>}
-            </div>
+        <div className="p-6">
+          {created ? (
+            <div className="animate-editorial-reveal">
+              <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-crimson-50 text-crimson-700">
+                <Check className="h-5 w-5" />
+              </div>
+              <h3 className="mt-4 font-serif text-2xl text-ink">{created.title}</h3>
+              <p className="mt-1 font-mono text-xs text-ink-subtle">{created.location}</p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">{created.summary}</p>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <a
+                  href={buildWhatsAppUrl(
+                    `Acabei de criar um abaixo-assinado no ConectaBr: "${created.title}" (${created.location}). Apoie também: https://connectabrasil.vercel.app`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-crimson-700 px-4 py-3 text-sm font-semibold text-white transition-colors duration-200 ease-editorial hover:bg-crimson-800"
+                >
+                  <Share2 className="h-4 w-4" />
+                  Compartilhar no WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onViewList();
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-paper-border px-4 py-3 text-sm font-medium text-ink transition-colors duration-200 ease-editorial hover:border-ink/30"
+                >
+                  Ver na lista
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label htmlFor="pet-loc" className="text-sm font-bold text-zinc-800">
-                  Bairro e Cidade
+                <label htmlFor="petition-title" className="block text-xs font-medium text-ink">
+                  Título da demanda
                 </label>
                 <input
-                  id="pet-loc"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Ex: Jardim Satélite, SJC"
-                  className={fieldClass(!!errors.location)}
+                  ref={firstFieldRef}
+                  id="petition-title"
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Ex: Iluminação LED na ciclovia do Jardim Aquárius"
+                  className={fieldClass(Boolean(errors.title))}
                 />
-                {errors.location && <p className="mt-1 text-xs font-semibold text-red-600">{errors.location}</p>}
+                {errors.title && (
+                  <p className="mt-1 text-xs text-crimson-700">{errors.title}</p>
+                )}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="petition-location" className="block text-xs font-medium text-ink">
+                    Bairro e cidade
+                  </label>
+                  <input
+                    id="petition-location"
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="Ex: Vila Ema · SJC"
+                    className={fieldClass(Boolean(errors.location))}
+                  />
+                  {errors.location && (
+                    <p className="mt-1 text-xs text-crimson-700">{errors.location}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="petition-target" className="block text-xs font-medium text-ink">
+                    Órgão destinatário
+                  </label>
+                  <select
+                    id="petition-target"
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                    className={fieldClass(false)}
+                  >
+                    {TARGETS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label htmlFor="pet-target" className="text-sm font-bold text-zinc-800">
-                  Destinatário da cobrança
+                <label htmlFor="petition-description" className="block text-xs font-medium text-ink">
+                  O que precisa mudar e por quê
                 </label>
-                <select
-                  id="pet-target"
-                  value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                  className="mt-1.5 w-full rounded-2xl border-2 border-zinc-200 bg-zinc-50/70 px-4 py-3 text-[15px] font-medium text-zinc-950 focus:bg-white focus:border-crimson-600 focus:outline-none"
-                >
-                  {TARGETS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
+                <textarea
+                  id="petition-description"
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Explique o impacto no dia a dia dos moradores e o que deve ser feito pelo poder público."
+                  className={fieldClass(Boolean(errors.description))}
+                />
+                {errors.description && (
+                  <p className="mt-1 text-xs text-crimson-700">{errors.description}</p>
+                )}
+              </div>
+
+              <div>
+                <span className="block text-xs font-medium text-ink">
+                  Meta inicial de assinaturas
+                </span>
+                <div className="mt-2 grid grid-cols-4 gap-2">
+                  {GOALS.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setGoal(g)}
+                      className={`rounded-lg border py-2 font-mono text-xs transition-colors duration-200 ease-editorial ${
+                        goal === g
+                          ? 'border-ink bg-ink text-paper'
+                          : 'border-paper-border bg-paper text-ink-muted hover:border-ink/30'
+                      }`}
+                    >
+                      {g}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label htmlFor="pet-desc" className="text-sm font-bold text-zinc-800">
-                Conte o problema em detalhes
-              </label>
-              <textarea
-                id="pet-desc"
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Explique por que essa mudança é urgente e quem são as pessoas afetadas todos os dias..."
-                className={fieldClass(!!errors.description)}
-              />
-              {errors.description && (
-                <p className="mt-1 text-xs font-semibold text-red-600">{errors.description}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="text-sm font-bold text-zinc-800">Meta inicial de assinaturas</label>
-              <div className="mt-2 flex gap-2">
-                {GOALS.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setGoal(g)}
-                    className={`flex-1 rounded-full border py-2 text-xs font-bold transition-all cursor-pointer ${
-                      goal === g
-                        ? 'border-crimson-600 bg-crimson-600 text-white shadow-xs'
-                        : 'border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:bg-zinc-100'
-                    }`}
-                  >
-                    {g}
-                  </button>
-                ))}
+              <div className="flex items-center justify-end gap-3 border-t border-paper-border pt-4">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg px-4 py-2.5 text-sm font-medium text-ink-muted transition-colors duration-200 ease-editorial hover:text-ink"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 rounded-lg bg-crimson-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 ease-editorial hover:bg-crimson-800"
+                >
+                  Publicar abaixo-assinado
+                  <ArrowRight className="h-4 w-4" />
+                </button>
               </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-crimson-600 px-6 py-4 text-base font-bold text-white shadow-crimson-btn transition-all hover:bg-crimson-700 active:scale-[0.98] cursor-pointer"
-              >
-                <Sparkles className="h-5 w-5" />
-                Publicar Abaixo-Assinado Gratuito
-              </button>
-            </div>
-          </form>
-        )}
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

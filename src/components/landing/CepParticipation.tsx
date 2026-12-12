@@ -2,299 +2,278 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
-  BadgeCheck,
-  CheckCircle2,
+  Check,
   Loader2,
   MapPin,
-  MessageCircle,
-  Users,
+  Search,
+  Share2,
 } from 'lucide-react';
-import { formatCEP } from '@/lib/utils/formatters';
 import { useGeolocation } from '@/hooks/useGeolocation';
-import { CITY_GOALS, buildWhatsAppUrl, formatNumber, normalizeCity } from './shared';
+import { CITY_GOALS, buildWhatsAppUrl, normalizeCity } from './shared';
+import { MagneticButton } from './MotionPrimitives';
 
 interface CepParticipationProps {
-  cepInputRef: React.RefObject<HTMLInputElement | null>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
 }
 
-type Result =
-  | { kind: 'unlocked'; cep: string; bairro: string }
-  | { kind: 'locked'; cep: string; city: string; uf: string; current: number; goal: number };
+const ACTIVE_CITIES = new Set(['sao jose dos campos']);
 
-const LOCAL_PETITIONS = [
-  { title: 'Faixa elevada e semáforo inteligente na Av. Andrômeda', supporters: 842 },
-  { title: 'Reforma da praça e nova iluminação em LED', supporters: 318 },
-  { title: 'Aumento de ônibus e linhas no horário de pico', supporters: 1204 },
+const QUICK_CEPS = [
+  { label: 'Jardim Satélite', cep: '12230000' },
+  { label: 'Jardim Aquárius', cep: '12246021' },
+  { label: 'Jacareí (Fila)', cep: '12308000' },
 ];
 
-export const CepParticipation: React.FC<CepParticipationProps> = ({ cepInputRef }) => {
+export const CepParticipation: React.FC<CepParticipationProps> = ({ inputRef }) => {
   const { buscarCEP, loading } = useGeolocation();
   const [cep, setCep] = useState('');
-  const [error, setError] = useState('');
-  const [result, setResult] = useState<Result | null>(null);
-  const [joined, setJoined] = useState(false);
+  const [result, setResult] = useState<{
+    cep: string;
+    logradouro: string;
+    bairro: string;
+    cidade: string;
+    uf: string;
+  } | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [votedCities, setVotedCities] = useState<Record<string, boolean>>({});
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCep(formatCEP(e.target.value));
-    if (error) setError('');
+  const formatCepInput = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+    return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
   };
 
-  const evaluate = async (value: string) => {
-    const digits = value.replace(/\D/g, '');
+  const runSearch = async (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    setLocalError(null);
     if (digits.length !== 8) {
-      setError('Digite os 8 números do seu CEP.');
+      setLocalError('Informe os 8 dígitos do seu CEP.');
+      return;
+    }
+    const found = await buscarCEP(digits);
+    if (found) {
+      setResult({
+        cep: `${digits.slice(0, 5)}-${digits.slice(5)}`,
+        logradouro: found.logradouro || '',
+        bairro: found.bairro || 'Centro',
+        cidade: found.localidade || '',
+        uf: found.uf || '',
+      });
+    } else {
       setResult(null);
-      return;
+      setLocalError('CEP não encontrado. Confira os dígitos e tente novamente.');
     }
-
-    setError('');
-    setJoined(false);
-    const endereco = await buscarCEP(digits);
-
-    if (digits.startsWith('122')) {
-      setResult({ kind: 'unlocked', cep: digits, bairro: endereco?.bairro || 'Seu bairro' });
-      return;
-    }
-
-    const city = endereco?.localidade || 'Sua cidade';
-    const uf = endereco?.uf || '';
-    const known = CITY_GOALS.find((c) => !c.active && normalizeCity(c.name) === normalizeCity(city));
-    const current = known ? known.current : 90 + (parseInt(digits.slice(0, 5), 10) % 170);
-    const goal = known ? known.goal : 300;
-
-    setResult({ kind: 'locked', cep: digits, city, uf, current, goal });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void evaluate(cep);
+    runSearch(cep);
   };
 
-  const quickFill = (sample: string) => {
-    const formatted = formatCEP(sample);
-    setCep(formatted);
-    void evaluate(formatted);
-  };
+  const cityKey = result ? normalizeCity(result.cidade) : '';
+  const isUnlocked = Boolean(result && ACTIVE_CITIES.has(cityKey));
+  const existingCity = result
+    ? CITY_GOALS.find((c) => normalizeCity(c.name) === cityKey)
+    : undefined;
+  const hasVoted = Boolean(cityKey && votedCities[cityKey]);
+  const baseCount = existingCity ? existingCity.current : 42;
+  const currentVotes = baseCount + (hasVoted ? 1 : 0);
+  const goalVotes = existingCity ? existingCity.goal : 300;
+  const progress = Math.min(100, Math.round((currentVotes / goalVotes) * 100));
 
   return (
-    <div className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-civic-card sm:p-6 transition-all">
-      <div className="mb-4 flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-600">
-          <MapPin className="h-3.5 w-3.5 text-crimson-600" />
-          Acesso Geolocalizado por CEP
-        </span>
-        <span className="text-xs text-zinc-400">100% gratuito e seguro</span>
-      </div>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
-        <label htmlFor="hero-cep" className="sr-only">
-          Seu CEP
-        </label>
-        <div className="relative flex-1">
-          <MapPin className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+    <div id="verificar-cep" className="w-full max-w-xl">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.04] p-2 backdrop-blur-md transition-colors duration-200 focus-within:border-crimson-500/70 focus-within:bg-white/[0.06] sm:flex-row sm:items-center"
+      >
+        <div className="flex flex-1 items-center gap-3 px-3.5 py-2">
+          <Search className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
           <input
-            id="hero-cep"
-            ref={cepInputRef}
+            ref={inputRef}
             type="text"
             inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={9}
             value={cep}
-            onChange={handleChange}
-            placeholder="00000-000"
-            aria-invalid={!!error}
-            aria-describedby={error ? 'hero-cep-error' : undefined}
-            className="h-14 w-full rounded-2xl border-2 border-zinc-200 bg-zinc-50/70 pl-12 pr-4 text-lg font-semibold tracking-wider text-zinc-950 placeholder:font-normal placeholder:text-zinc-400 transition-colors focus:border-crimson-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-crimson-600/15"
+            onChange={(e) => {
+              setCep(formatCepInput(e.target.value));
+              setLocalError(null);
+            }}
+            placeholder="Digite seu CEP (ex: 12246-021)"
+            aria-label="Digite seu CEP"
+            className="w-full bg-transparent font-mono text-[15px] text-white placeholder:font-sans placeholder:text-zinc-500 focus:outline-none"
           />
         </div>
-        <button
+        <MagneticButton
           type="submit"
           disabled={loading}
-          className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-crimson-600 px-7 text-base font-bold text-white shadow-crimson-btn transition-all hover:bg-crimson-700 active:scale-[0.98] disabled:opacity-70 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-crimson-600 px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-crimson-500 disabled:opacity-60 sm:shrink-0"
         >
-          {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-          Participar do meu Bairro
-          <ArrowRight className="h-4 w-4" />
-        </button>
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Buscando
+            </>
+          ) : (
+            <>
+              Ver meu bairro
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </MagneticButton>
       </form>
 
-      {error && (
-        <p id="hero-cep-error" className="mt-2.5 text-sm font-medium text-red-600">
-          {error}
-        </p>
-      )}
-
-      {/* Atalhos rápidos em pílulas */}
-      <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-        <span className="font-medium">Testar CEP:</span>
-        <button
-          type="button"
-          onClick={() => quickFill('12230000')}
-          className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-semibold text-zinc-700 transition-colors hover:border-crimson-300 hover:bg-crimson-50 hover:text-crimson-700 cursor-pointer"
-        >
-          📍 Jd. Satélite (SJC)
-        </button>
-        <button
-          type="button"
-          onClick={() => quickFill('12243000')}
-          className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-semibold text-zinc-700 transition-colors hover:border-crimson-300 hover:bg-crimson-50 hover:text-crimson-700 cursor-pointer"
-        >
-          📍 Vila Ema (SJC)
-        </button>
-        <button
-          type="button"
-          onClick={() => quickFill('12308000')}
-          className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 font-semibold text-zinc-700 transition-colors hover:border-crimson-300 hover:bg-crimson-50 hover:text-crimson-700 cursor-pointer"
-        >
-          📍 Jacareí
-        </button>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-400">
+        <span className="font-mono text-[11px] text-zinc-500">Testar agora:</span>
+        {QUICK_CEPS.map((item) => (
+          <button
+            key={item.cep}
+            type="button"
+            onClick={() => {
+              const formatted = formatCepInput(item.cep);
+              setCep(formatted);
+              runSearch(item.cep);
+            }}
+            className="text-zinc-300 underline decoration-white/20 underline-offset-4 transition-colors duration-200 hover:text-white hover:decoration-crimson-500"
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
 
-      {/* Estado desbloqueado (SJC) */}
-      {result?.kind === 'unlocked' && (
-        <div
-          role="region"
-          aria-label="Cidade desbloqueada"
-          className="mt-5 rounded-2xl border-2 border-crimson-200 bg-crimson-50/70 p-5 transition-all animate-in fade-in slide-in-from-top-2 duration-300"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-crimson-600 text-white shadow-crimson-btn">
-              <BadgeCheck className="h-6 w-6" />
-            </span>
-            <div className="flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-crimson-200 px-2.5 py-0.5 text-xs font-bold text-crimson-900">
-                  CIDADE LIBERADA
-                </span>
-                <span className="text-xs font-semibold text-crimson-800">Piloto Oficial Ativo</span>
-              </div>
-              <h3 className="mt-1 font-display text-lg font-extrabold text-zinc-950">
-                Boa notícia! São José dos Campos já está ativa no ConectaBr.
-              </h3>
-              <p className="mt-1 text-sm text-zinc-700">
-                Seu bairro ({result.bairro}) já tem causas e projetos de lei traduzidos aguardando sua voz.
-              </p>
-            </div>
-          </div>
+      <AnimatePresence mode="wait">
+        {localError && (
+          <motion.p
+            key="cep-error"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            role="alert"
+            className="mt-3 text-sm text-crimson-400"
+          >
+            {localError}
+          </motion.p>
+        )}
 
-          <div className="mt-4 rounded-xl border border-crimson-200/80 bg-white p-3.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-              Petições em alta na sua região:
+        {result && isUnlocked && (
+          <motion.div
+            key={`unlocked-${result.cep}`}
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-5 rounded-2xl border border-crimson-500/35 bg-white/[0.05] p-5 backdrop-blur-md"
+          >
+            <p className="font-mono text-[11px] uppercase tracking-wider text-crimson-400">
+              Cobertura ativa · {result.cep}
             </p>
-            <ul className="mt-2 divide-y divide-zinc-100 text-sm">
-              {LOCAL_PETITIONS.map((p) => (
-                <li key={p.title} className="flex items-center justify-between py-2 text-zinc-800">
-                  <span className="truncate pr-3 font-medium">{p.title}</span>
-                  <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-bold text-zinc-700">
-                    {formatNumber(p.supporters)} apoios
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-            <Link
-              href="/cadastro"
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-crimson-600 px-5 py-3 text-sm font-bold text-white shadow-crimson-btn transition-all hover:bg-crimson-700"
-            >
-              <BadgeCheck className="h-4 w-4" />
-              Criar Conta de Cidadão Verificado
-            </Link>
-            <a
-              href="#processos"
-              className="inline-flex items-center justify-center rounded-full border border-crimson-300 bg-white px-5 py-3 text-sm font-semibold text-crimson-900 hover:bg-crimson-50"
-            >
-              Ver Causas do Feed
-            </a>
-          </div>
-        </div>
-      )}
-
-      {/* Estado em fila (outras cidades) */}
-      {result?.kind === 'locked' && (
-        <div
-          role="region"
-          aria-label="Cidade em fila de desbloqueio"
-          className="mt-5 rounded-2xl border-2 border-crimson-200 bg-crimson-50/70 p-5 transition-all animate-in fade-in slide-in-from-top-2 duration-300"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-crimson-600 text-white shadow-xs">
-              <Users className="h-5 w-5" />
-            </span>
-            <div className="flex-1">
-              <span className="rounded-full bg-crimson-200 px-2.5 py-0.5 text-xs font-bold text-crimson-900">
-                META COMUNITÁRIA DE DESBLOQUEIO
-              </span>
-              <h3 className="mt-1 font-display text-lg font-extrabold text-zinc-950">
-                {result.city} ({result.uf}) está quase lá!
-              </h3>
-              <p className="mt-1 text-sm text-zinc-700">
-                Liberamos a inteligência cívica assim que atingirmos a meta de moradores cadastrados na cidade.
+            <p className="mt-1 text-base font-semibold text-white">
+              {result.bairro}, {result.cidade} — {result.uf}
+            </p>
+            {result.logradouro && (
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-zinc-400">
+                <MapPin className="h-3.5 w-3.5 text-crimson-400" />
+                {result.logradouro}
               </p>
-            </div>
-          </div>
+            )}
+            <p className="mt-3 text-sm leading-relaxed text-zinc-300">
+              O Diário Oficial de {result.cidade} já é monitorado todas as madrugadas. Acompanhe pautas do seu bairro e assine petições agora.
+            </p>
 
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-zinc-700">
-              <span>{formatNumber(result.current + (joined ? 1 : 0))} moradores mobilizados</span>
-              <span>Meta: {formatNumber(result.goal)}</span>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Link
+                href="/feed"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors duration-200 hover:bg-crimson-500 hover:text-white"
+              >
+                Abrir painel de SJC
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/cadastro"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-200 hover:border-white/35 hover:text-white"
+              >
+                Criar conta verificada
+              </Link>
             </div>
-            <div
-              className="mt-1.5 h-3 w-full overflow-hidden rounded-full bg-crimson-100"
-              role="progressbar"
-              aria-valuenow={result.current + (joined ? 1 : 0)}
-              aria-valuemin={0}
-              aria-valuemax={result.goal}
-            >
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-crimson-500 to-crimson-600 transition-all duration-500"
-                style={{
-                  width: `${Math.min(100, ((result.current + (joined ? 1 : 0)) / result.goal) * 100)}%`,
-                }}
+          </motion.div>
+        )}
+
+        {result && !isUnlocked && (
+          <motion.div
+            key={`locked-${result.cep}`}
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-5 rounded-2xl border border-white/15 bg-white/[0.04] p-5 backdrop-blur-md"
+          >
+            <div className="flex items-baseline justify-between gap-4">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                  Fila de expansão · {result.cep}
+                </p>
+                <p className="mt-1 text-base font-semibold text-white">
+                  {result.cidade} — {result.uf}
+                </p>
+              </div>
+              <span className="font-mono text-xs tabular-nums text-zinc-300">
+                {currentVotes}/{goalVotes} pedidos
+              </span>
+            </div>
+
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="h-full rounded-full bg-crimson-500"
               />
             </div>
-            <p className="mt-1 text-xs text-zinc-500">
-              Faltam apenas{' '}
-              <strong className="text-zinc-900 font-bold">
-                {Math.max(0, result.goal - (result.current + (joined ? 1 : 0)))}
-              </strong>{' '}
-              moradores para ativarmos o Diário Oficial de {result.city}.
-            </p>
-          </div>
 
-          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-            {!joined ? (
+            <p className="mt-3 text-sm text-zinc-300">
+              Faltam{' '}
+              <strong className="font-semibold text-white tabular-nums">
+                {Math.max(0, goalVotes - currentVotes)}
+              </strong>{' '}
+              moradores para ativarmos a leitura automática do Diário Oficial de {result.cidade}.
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setJoined(true)}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-crimson-600 px-5 py-3 text-sm font-bold text-white shadow-crimson-btn transition-all hover:bg-crimson-700 cursor-pointer"
+                disabled={hasVoted}
+                onClick={() => setVotedCities((prev) => ({ ...prev, [cityKey]: true }))}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-200 ${
+                  hasVoted
+                    ? 'border border-white/15 bg-white/5 text-zinc-400'
+                    : 'bg-white text-zinc-950 hover:bg-crimson-500 hover:text-white'
+                }`}
               >
-                <Users className="h-4 w-4" />
-                Entrar na Fila de Moradores
+                {hasVoted ? (
+                  <>
+                    <Check className="h-4 w-4 text-crimson-400" />
+                    Apoio registrado
+                  </>
+                ) : (
+                  'Pedir ativação na minha cidade'
+                )}
               </button>
-            ) : (
-              <span className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-crimson-600 px-5 py-3 text-sm font-bold text-white shadow-crimson-btn">
-                <CheckCircle2 className="h-4 w-4" />
-                Você está na fila de desbloqueio!
-              </span>
-            )}
-            <a
-              href={buildWhatsAppUrl(
-                `Ajude a liberar o ConectaBr em ${result.city}! Moradores estão se unindo para fiscalizar a Câmara e criar abaixo-assinados reais. Acesse e apoie:`,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-crimson-300 bg-white px-5 py-3 text-sm font-bold text-crimson-700 hover:bg-crimson-50"
-            >
-              <MessageCircle className="h-4 w-4 text-crimson-600" />
-              Convidar no WhatsApp
-            </a>
-          </div>
-        </div>
-      )}
+              <a
+                href={buildWhatsAppUrl(
+                  `Quero ativar o ConectaBr em ${result.cidade} para acompanhar o Diário Oficial e mobilizar o bairro. Apoie também: https://connectabrasil.vercel.app`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-200 hover:border-white/35"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Compartilhar
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

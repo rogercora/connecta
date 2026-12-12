@@ -36,6 +36,19 @@ const config: Config = {
           900: '#0F172A',
           950: '#020617',
         },
+        paper: {
+          DEFAULT: '#F6F3EC',
+          elevated: '#FCFBF8',
+          sunken: '#ECE7DC',
+          border: '#E2DDD2',
+        },
+        ink: {
+          DEFAULT: '#171615',
+          secondary: '#3D3A36',
+          muted: '#57534E',
+          subtle: '#78716C',
+          dark: '#141312',
+        },
         brand: {
           50: '#f0fdf4',
           100: '#dcfce7',
@@ -50,9 +63,14 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        heading: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', 'serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        display: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        heading: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+      },
+      transitionTimingFunction: {
+        editorial: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
       borderRadius: {
         '4xl': '2rem',

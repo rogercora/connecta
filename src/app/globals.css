@@ -2,13 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
-
 :root {
   --brand-green: #22c55e;
   --brand-green-dark: #16a34a;
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #171615;
+  --paper: #F6F3EC;
+  --paper-elevated: #FCFBF8;
+  --paper-sunken: #ECE7DC;
+  --ink: #171615;
+  --ink-muted: #57534E;
+  --ink-subtle: #78716C;
+  --accent-crimson: #BE123C;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -23,7 +29,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   background: var(--background);
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
@@ -69,7 +75,57 @@ body {
 
 /* Display typography */
 .font-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+  font-feature-settings: 'liga' 1, 'kern' 1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes editorial-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-editorial-reveal {
+  animation: editorial-reveal 0.65s var(--ease-editorial) both;
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-editorial-reveal,
+  .animate-marquee {
+    animation: none;
+  }
 }
 
 /* PWA standalone mode adjustments */
